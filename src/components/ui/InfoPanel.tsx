@@ -66,7 +66,7 @@ export function InfoPanel() {
   const age = formatAge(getTLEAgeHours(selectedSat.line1, simTime));
 
   return (
-    <div className="info-panel scrollbar-thin absolute z-20 rounded-xl bg-slate-900/90 backdrop-blur-md border border-slate-700/50 p-4 text-sm shadow-2xl">
+    <div role="complementary" aria-label="Satellite details" className="info-panel scrollbar-thin absolute z-20 rounded-xl bg-slate-900/90 backdrop-blur-md border border-slate-700/50 p-4 text-sm shadow-2xl">
       {/* Header */}
       <div className="flex items-start justify-between mb-3">
         <div className="flex-1 pr-2">

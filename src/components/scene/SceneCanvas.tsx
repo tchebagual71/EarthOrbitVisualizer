@@ -17,6 +17,8 @@ import { SunLight } from "./SunLight";
 import { Sky } from "./Sky";
 import { CameraFrameDriver } from "./CameraFrameDriver";
 import { DeepSpace } from "./DeepSpace";
+import { ObserverOverlay } from "./ObserverOverlay";
+import { cameraPosition } from "@/lib/cameraState";
 import { useFlybys } from "@/hooks/useFlybys";
 import { atmosphereWatch } from "@/lib/tle";
 import { useStore } from "@/hooks/useStore";
@@ -59,6 +61,8 @@ function CameraJumper() {
   const setJumpPosition = useStore((s) => s.setJumpPosition);
   const zoomRequest = useStore((s) => s.zoomRequest);
   const requestZoom = useStore((s) => s.requestZoom);
+  const cameraRequest = useStore((s) => s.cameraRequest);
+  const setCameraRequest = useStore((s) => s.setCameraRequest);
   const { camera } = useThree();
   const targetVec   = useRef(new THREE.Vector3());
   const startPos    = useRef(new THREE.Vector3());
@@ -114,7 +118,19 @@ function CameraJumper() {
     requestZoom(null);
   }, [zoomRequest, camera, requestZoom]);
 
+  // Camera position restored from a shared link — placed directly, no flight
+  useEffect(() => {
+    if (!cameraRequest) return;
+    jumping.current = false;
+    camera.position.set(cameraRequest[0], cameraRequest[1], cameraRequest[2]);
+    camera.lookAt(0, 0, 0);
+    setCameraRequest(null);
+  }, [cameraRequest, camera, setCameraRequest]);
+
   useFrame(() => {
+    cameraPosition.x = camera.position.x;
+    cameraPosition.y = camera.position.y;
+    cameraPosition.z = camera.position.z;
     if (!jumping.current) return;
     // While following, CameraFrameDriver owns the camera
     const { followSat, selectedSat } = useStore.getState();
@@ -145,6 +161,9 @@ export function SceneCanvas() {
   const following = useStore((s) => s.followSat && s.selectedSat !== null);
   const showReentryWatch = useStore((s) => s.showReentryWatch);
   const showFlybys = useStore((s) => s.showFlybys);
+  const observer = useStore((s) => s.observer);
+  const pendingSatId = useStore((s) => s.pendingSatId);
+  const setPendingSatId = useStore((s) => s.setPendingSatId);
 
   const positionsRef = useRef(new Float32Array(0));
   const posValidRef  = useRef(new Uint8Array(0));
@@ -155,7 +174,10 @@ export function SceneCanvas() {
   // '/' key opens search from anywhere
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "/" && !showSearch && !(e.target instanceof HTMLInputElement)) {
+      // Typing "/" into a text field is just typing; the time scrubber is
+      // an <input> too, but not one you type into
+      const typing = e.target instanceof HTMLInputElement && e.target.type !== "range";
+      if (e.key === "/" && !showSearch && !typing) {
         e.preventDefault();
         setShowSearch(true);
       }
@@ -166,6 +188,16 @@ export function SceneCanvas() {
 
   const { satellites } = useAllTLEData(enabledCategories);
   const { flybys } = useFlybys(showFlybys);
+
+  // A shared link names a satellite before the catalogue has loaded
+  useEffect(() => {
+    if (pendingSatId === null) return;
+    const sat = satellites.find((s) => s.noradId === pendingSatId);
+    if (sat) {
+      setSelectedSat(sat);
+      setPendingSatId(null);
+    }
+  }, [pendingSatId, satellites, setSelectedSat, setPendingSatId]);
 
   const highlightIds = useMemo(
     () =>
@@ -227,6 +259,15 @@ export function SceneCanvas() {
         </Suspense>
 
         {showFlybys && <DeepSpace flybys={flybys} />}
+
+        {observer && (
+          <ObserverOverlay
+            observer={observer}
+            satellites={satellites}
+            positionsRef={positionsRef}
+            posValidRef={posValidRef}
+          />
+        )}
 
         <SatelliteSelector
           satellites={satellites}

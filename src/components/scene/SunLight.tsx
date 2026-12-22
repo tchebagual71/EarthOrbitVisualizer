@@ -23,7 +23,7 @@ export function SunLight() {
   return (
     <directionalLight
       ref={lightRef}
-      intensity={1.4}
+      intensity={3}
       castShadow={false}
     />
   );

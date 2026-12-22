@@ -59,11 +59,12 @@ export function useAllTLEData(enabled: Set<OrbitCategory>): TLEDataResult {
   const geo      = useTLEData("geo",      enabled.has("geo"));
   const amateur  = useTLEData("amateur",  enabled.has("amateur"));
   const other    = useTLEData("other",    enabled.has("other"));
+  const decaying = useTLEData("decaying", enabled.has("decaying"));
   const debris   = useTLEData("debris",   enabled.has("debris"));
 
   return useMemo(() => {
     const all: Record<OrbitCategory, TLEDataResult> = {
-      stations, starlink, oneweb, gps, weather, geo, amateur, other, debris,
+      stations, starlink, oneweb, gps, weather, geo, amateur, other, decaying, debris,
     };
     const active = ORBIT_CATEGORIES.filter((c) => enabled.has(c));
     return {
@@ -72,5 +73,5 @@ export function useAllTLEData(enabled: Set<OrbitCategory>): TLEDataResult {
       error:      active.map((c) => all[c].error).find(Boolean) ?? null,
       retry:      () => active.forEach((c) => { if (all[c].error) all[c].retry(); }),
     };
-  }, [stations, starlink, oneweb, gps, weather, geo, amateur, other, debris, enabled]);
+  }, [stations, starlink, oneweb, gps, weather, geo, amateur, other, decaying, debris, enabled]);
 }

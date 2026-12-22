@@ -6,8 +6,15 @@ import { ORBIT_CATEGORIES } from "@/lib/categories";
 import type { TimeSpeed } from "@/lib/constants";
 import type { LaunchSiteType } from "@/lib/launchsites";
 import { setSimMs } from "@/lib/simClock";
+import type { Observer } from "@/lib/observer";
 
 interface SceneVec3 { x: number; y: number; z: number; }
+
+export interface AboveMeEntry {
+  noradId: number;
+  name: string;
+  elevationDeg: number;
+}
 
 interface AppState {
   // Time
@@ -43,6 +50,19 @@ interface AppState {
   setSelectedFlyby: (des: string | null) => void;
   zoomRequest: number | null;  // fly the camera to this distance from the Earth
   requestZoom: (distance: number | null) => void;
+
+  // "What's above me?" — the observer's place on the ground
+  observer: Observer | null;
+  setObserver: (o: Observer | null) => void;
+  // Published about once a second by the scene (ObserverOverlay)
+  aboveMe: { count: number; top: AboveMeEntry[] } | null;
+  setAboveMe: (a: { count: number; top: AboveMeEntry[] } | null) => void;
+
+  // View restored from a shared link
+  pendingSatId: number | null; // select once the catalogue has it
+  setPendingSatId: (id: number | null) => void;
+  cameraRequest: [number, number, number] | null;
+  setCameraRequest: (p: [number, number, number] | null) => void;
 
   // Satellite filters
   enabledCategories: Set<OrbitCategory>;
@@ -84,6 +104,7 @@ type PersistedPrefs = Pick<
   | "inertialView"
   | "showReentryWatch"
   | "showFlybys"
+  | "observer"
 >;
 
 // JSON can't encode Sets — round-trip them through a tagged array
@@ -141,6 +162,16 @@ export const useStore = create<AppState>()(
   requestZoom: (zoomRequest) =>
     set(zoomRequest === null ? { zoomRequest } : { zoomRequest, followSat: false }),
 
+  observer: null,
+  setObserver: (observer) => set(observer ? { observer } : { observer: null, aboveMe: null }),
+  aboveMe: null,
+  setAboveMe: (aboveMe) => set({ aboveMe }),
+
+  pendingSatId: null,
+  setPendingSatId: (pendingSatId) => set({ pendingSatId }),
+  cameraRequest: null,
+  setCameraRequest: (cameraRequest) => set({ cameraRequest }),
+
   enabledCategories: new Set<OrbitCategory>(ORBIT_CATEGORIES),
   toggleCategory: (c) =>
     set((s) => {
@@ -180,13 +211,14 @@ export const useStore = create<AppState>()(
     }),
     {
       name: "eov-preferences",
-      version: 2,
-      // v2 added the "oneweb" and "other" categories — switch them on for
-      // people whose saved set predates them.
+      version: 3,
+      // v2 added the "oneweb" and "other" categories, v3 "decaying" — switch
+      // them on for people whose saved set predates them.
       migrate: (persisted, version) => {
         const prefs = persisted as PersistedPrefs;
-        if (version < 2 && prefs.enabledCategories instanceof Set) {
-          prefs.enabledCategories.add("oneweb").add("other");
+        if (prefs.enabledCategories instanceof Set) {
+          if (version < 2) prefs.enabledCategories.add("oneweb").add("other");
+          if (version < 3) prefs.enabledCategories.add("decaying");
         }
         return prefs;
       },
@@ -201,6 +233,7 @@ export const useStore = create<AppState>()(
         inertialView: s.inertialView,
         showReentryWatch: s.showReentryWatch,
         showFlybys: s.showFlybys,
+        observer: s.observer,
       }),
       // Rehydrated manually after mount (see page.tsx) to avoid SSR/client
       // markup mismatches from reading localStorage during initial render.

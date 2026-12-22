@@ -73,6 +73,15 @@ export const CELESTRAK_GROUPS = [
     excludeName: /^(STARLINK|ONEWEB)/i,
   },
   {
+    // CelesTrak's own list of objects expected to reenter soon — includes
+    // spent rocket bodies and debris that no other group carries
+    id: "decaying",
+    label: "Reentering Soon",
+    urls: ["https://celestrak.org/NORAD/elements/gp.php?SPECIAL=decaying&FORMAT=TLE"],
+    color: "#fb7185",
+    maxDisplay: 500,
+  },
+  {
     // The four largest fragmentation events still on orbit
     id: "debris",
     label: "Debris",

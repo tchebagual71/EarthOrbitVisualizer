@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { CategoryFilter } from "./CategoryFilter";
 import { WatchSection } from "./WatchSection";
+import { AboveMeSection } from "./AboveMeSection";
 import { useStore } from "@/hooks/useStore";
 import { useAllTLEData } from "@/hooks/useTLEData";
 import {
@@ -166,6 +167,9 @@ export function ControlPanel() {
 
       {/* Reentries and asteroid flybys */}
       <WatchSection />
+
+      {/* Observer on the ground: what is overhead, next ISS pass */}
+      <AboveMeSection />
 
       {/* Launch sites section */}
       <div className="border-t border-slate-700/50 px-3 py-2">

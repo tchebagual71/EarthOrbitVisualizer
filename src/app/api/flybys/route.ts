@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { parseCloseApproaches, parseHorizonsVectors, type Flyby } from "@/lib/flybys";
 
-export const runtime = "edge";
 
 // Asteroids passing within this distance over the coming weeks (plus the few
 // that passed in the last days and are still nearby)

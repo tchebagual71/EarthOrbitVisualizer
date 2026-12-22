@@ -164,11 +164,22 @@ A new "Incoming" section in the control panel answers "what is coming down, and 
 
 Verified in headless Chromium with the flybys route running against the live JPL APIs (20 asteroids, all with trajectories, sampled miss distances matching JPL's published ones). Satellite data was still synthetic — CelesTrak resets connections from the sandbox.
 
+### Phase J — Above me, scrubbing, sharing, polish ✅ DONE
+- **Above Me** — give a location (browser geolocation or typed coordinates; it stays in localStorage) and the globe marks the spot, rings the ground footprint of the 550 km shell and draws sight lines to the ten satellites highest in your sky. The panel counts everything above 10°, lists the highest, and predicts the next ISS pass (rise direction, peak elevation, duration) with a button that sets the clock to just before it.
+- **Time scrubber** — a slider across ±3 days around the present, relative step buttons (−1d/−1h/+1h/+1d) replacing the meaningless "−1y" preset, a "Now" button that returns to live, and a −1 h/s rewind speed.
+- **Shareable links** — "Share" writes the selected satellite, sim time and camera position into the URL fragment and copies it; opening the link restores the view.
+- **Atmosphere** — the flat 6 % blue sphere became an additive rim-glow shader lit on the sunward side with a warm terminator; the sun light was raised so the day side reads as day.
+- **Textures** — JPEG → WebP (2.4 MB → 1.1 MB) with an 11 kB preview painted first.
+- **"Reentering Soon" category** — CelesTrak's own decay list (rocket bodies and debris no other group carries), which also feeds the atmosphere watch.
+- **Housekeeping** — API routes moved off the deprecated Edge runtime, one retry per CelesTrak file, `SearchPanel`'s duplicate `cn()` removed, `/` opens search even while the scrubber has focus, Playwright smoke test (`npm run e2e`) plus CI job.
+
+Verified against the **live CelesTrak API** (Dec 2026): every group name resolves, 18,436 unique objects load, and the app runs with the full catalogue in headless Chromium at desktop and phone sizes. **Still not verified:** frame rate on real GPU hardware (software rendering only here) and PWA install/offline on a real device.
+
 ---
 
 ## 6. Status
 
-All four phases (A–D) are complete. Every catalogued item (C1–C6, F1–F7, Q1–Q12) has been addressed, except the deliberately-deferred taste/visual passes noted inline (e.g. night-light color tuning), which need a browser to evaluate. `type-check`, `lint`, the 33-test Vitest suite, and `next build` all pass; a production-server smoke test confirms the page, generated `sw.js`, manifest, and API route all serve correctly.
+All phases (A–J) are complete. Every catalogued item (C1–C6, F1–F7, Q1–Q12) has been addressed, except the deliberately-deferred taste/visual passes noted inline (e.g. night-light color tuning), which need a browser to evaluate. `type-check`, `lint`, the 33-test Vitest suite, and `next build` all pass; a production-server smoke test confirms the page, generated `sw.js`, manifest, and API route all serve correctly.
 
 Remaining follow-ups worth tracking separately (out of original scope):
 - **Worker propagation is verified by build + unit tests, not in a live browser** — the transfer/ping-pong path and fallback should get a visual confirmation on a deployed preview, ideally with the full Starlink set enabled to validate the 5k-satellite/60fps target.

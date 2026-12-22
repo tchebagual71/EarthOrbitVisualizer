@@ -12,7 +12,7 @@ export const ORBIT_BOUNDARIES = {
 } as const;
 
 // How many seconds one "real" second represents at each speed (negative = rewind)
-export const TIME_SPEEDS = [-60, 0, 1, 10, 60, 300, 3600] as const;
+export const TIME_SPEEDS = [-3600, -60, 0, 1, 10, 60, 300, 3600] as const;
 export type TimeSpeed = (typeof TIME_SPEEDS)[number];
 
 // Satellite marker size in scene units

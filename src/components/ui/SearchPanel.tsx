@@ -4,6 +4,7 @@ import { useStore } from "@/hooks/useStore";
 import { useAllTLEData } from "@/hooks/useTLEData";
 import { LAUNCH_SITES, getLaunchSiteScenePos, SITE_TYPE_COLOR, SITE_TYPE_LABEL } from "@/lib/launchsites";
 import { CATEGORY_MAP } from "@/lib/categories";
+import { cn } from "@/lib/utils";
 import type { SatelliteRecord } from "@/types/satellite";
 import type { LaunchSite } from "@/lib/launchsites";
 
@@ -223,8 +224,4 @@ export function SearchPanel() {
       </div>
     </>
   );
-}
-
-function cn(...classes: (string | boolean | undefined)[]) {
-  return classes.filter(Boolean).join(" ");
 }

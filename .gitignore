@@ -38,3 +38,7 @@ next-env.d.ts
 # generated service worker (@serwist/next build output)
 /public/sw.js
 /public/sw.js.map
+
+# playwright
+/test-results/
+/playwright-report/

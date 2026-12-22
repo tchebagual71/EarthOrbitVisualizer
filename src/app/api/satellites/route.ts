@@ -3,13 +3,11 @@ import { CELESTRAK_GROUPS } from "@/lib/categories";
 import { recordsFromTLETexts } from "@/lib/tle";
 import type { SatelliteRecord } from "@/types/satellite";
 
-// Edge runtime: works on both Vercel Edge and Cloudflare Pages
-export const runtime = "edge";
 
 const CACHE_TTL_MS = 3600_000;
 
 // Module-level cache: spares CelesTrak on dev-server reloads (where there is
-// no CDN cache) and on warm edge isolates, and doubles as a stale fallback
+// no CDN cache) and on warm function instances, and doubles as a stale fallback
 // when the upstream is down.
 const memCache = new Map<string, { at: number; records: SatelliteRecord[] }>();
 
@@ -17,6 +15,25 @@ const CDN_CACHE_HEADERS = {
   // CDN (Vercel Edge / Cloudflare) caches for 1 hour; serves stale for 2 more
   "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=7200",
 };
+
+// CelesTrak occasionally refuses or resets a request that succeeds moments
+// later, so each file gets one retry before it counts as failed.
+async function fetchTLEText(url: string): Promise<string> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 1500));
+    try {
+      const res = await fetch(url, {
+        headers: { "User-Agent": "EarthOrbitVisualizer/1.0" },
+      });
+      if (res.ok) return await res.text();
+      lastError = new Error(`CelesTrak ${res.status}`);
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("CelesTrak unreachable");
+}
 
 export async function GET(req: NextRequest) {
   const category = req.nextUrl.searchParams.get("category");
@@ -39,11 +56,7 @@ export async function GET(req: NextRequest) {
     // shouldn't take the whole category down, so only fail if all do.
     const settled = await Promise.allSettled(
       group.urls.map(async (url) => {
-        const res = await fetch(url, {
-          headers: { "User-Agent": "EarthOrbitVisualizer/1.0" },
-        });
-        if (!res.ok) throw new Error(`CelesTrak ${res.status}`);
-        return res.text();
+        return fetchTLEText(url);
       })
     );
     const texts = settled.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));

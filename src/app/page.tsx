@@ -10,6 +10,7 @@ import { FirstRunHint } from "@/components/ui/FirstRunHint";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { useStore } from "@/hooks/useStore";
 import { Suspense, useEffect } from "react";
+import { parseShareHash } from "@/lib/shareLink";
 
 const SceneCanvas = dynamic(
   () => import("@/components/scene/SceneCanvas").then((m) => m.SceneCanvas),
@@ -39,6 +40,12 @@ export default function HomePage() {
   // mismatches — rehydrate once after mount instead.
   useEffect(() => {
     void useStore.persist.rehydrate();
+    // Restore a shared view (#sat=…&t=…&cam=…)
+    const shared = parseShareHash(window.location.hash);
+    const store = useStore.getState();
+    if (shared.timeMs !== null) store.setSimTime(new Date(shared.timeMs));
+    if (shared.satId !== null) store.setPendingSatId(shared.satId);
+    if (shared.camera) store.setCameraRequest(shared.camera);
   }, []);
 
   return (
