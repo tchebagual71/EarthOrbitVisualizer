@@ -177,7 +177,7 @@ The API route at `/api/satellites?category=<id>` (default Node.js runtime — Ve
 
 ### Asteroid flybys (NASA/JPL, no key)
 
-`/api/flybys` asks JPL's close-approach API (`ssd-api.jpl.nasa.gov/cad.api`) for asteroids passing within 0.05 AU from 3 days ago to 60 days ahead, keeps the 20 closest, and fetches each one's geocentric trajectory from Horizons (`ssd.jpl.nasa.gov/api/horizons.api`, `VECTORS`, `CENTER='500@399'`, `REF_PLANE='FRAME'`, ±3 days around closest approach, 3 h steps, 5 requests at a time, one retry). Numbered asteroids are addressed as `'433;'`, the rest as `'DES=2026 VQ19;'`. Horizons times are TDB (`jdTdbToUnixMs` removes the ~69 s offset). A flyby whose Horizons call fails is still listed, with `path: null`.
+`/api/flybys` asks JPL's close-approach API (`ssd-api.jpl.nasa.gov/cad.api`) for asteroids passing within 0.05 AU from 3 days ago to 60 days ahead, keeps the 20 closest, and fetches each one's geocentric trajectory from Horizons (`ssd.jpl.nasa.gov/api/horizons.api`, `VECTORS`, `CENTER='500@399'`, `REF_PLANE='FRAME'`, ±3 days around closest approach, 3 h steps, 2 requests at a time, up to 4 attempts with backoff — Horizons throttles bursts from Vercel). Numbered asteroids are addressed as `'433;'`, the rest as `'DES=2026 VQ19;'`. Horizons times are TDB (`jdTdbToUnixMs` removes the ~69 s offset). A flyby whose Horizons call fails is still listed, with `path: null`; such an incomplete result is cached for 5 minutes instead of 6 hours.
 
 To exercise this route from a local server behind an HTTPS proxy, start Next with `NODE_USE_ENV_PROXY=1` (Node's `fetch` ignores `HTTPS_PROXY` otherwise).
 

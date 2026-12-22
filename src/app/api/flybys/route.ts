@@ -11,11 +11,14 @@ const MAX_OBJECTS = 20; // closest first — each needs one Horizons request
 // Trajectory window around closest approach
 const PATH_HALF_SPAN_DAYS = 3;
 const PATH_STEP = "3h";
-const CONCURRENCY = 5;
+const CONCURRENCY = 2;
+const PATH_ATTEMPTS = 4;
 
 const CAD_URL = "https://ssd-api.jpl.nasa.gov/cad.api";
 const HORIZONS_URL = "https://ssd.jpl.nasa.gov/api/horizons.api";
 const CACHE_TTL_MS = 6 * 3600_000;
+// A result with trajectories missing is worth retrying soon
+const INCOMPLETE_TTL_MS = 5 * 60_000;
 
 interface FlybysPayload {
   generatedAt: number;
@@ -27,6 +30,13 @@ let cache: FlybysPayload | null = null;
 const HEADERS = {
   "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=21600",
 };
+const INCOMPLETE_HEADERS = {
+  "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+};
+
+const isComplete = (p: FlybysPayload): boolean => p.flybys.every((f) => f.path !== null);
+const headersFor = (p: FlybysPayload): Record<string, string> =>
+  isComplete(p) ? HEADERS : INCOMPLETE_HEADERS;
 
 const isoDay = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 
@@ -48,7 +58,9 @@ async function fetchPath(flyby: Flyby): Promise<Flyby["path"]> {
     STOP_TIME: `'JD${(flyby.jdTdb + PATH_HALF_SPAN_DAYS).toFixed(5)}'`,
     STEP_SIZE: `'${PATH_STEP}'`,
   });
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < PATH_ATTEMPTS; attempt++) {
+    // Horizons throttles bursts — back off a little more each time
+    if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 700 * attempt));
     try {
       const res = await fetch(`${HORIZONS_URL}?${params}`);
       if (!res.ok) continue;
@@ -56,15 +68,15 @@ async function fetchPath(flyby: Flyby): Promise<Flyby["path"]> {
       const path = parseHorizonsVectors(json.result ?? "");
       if (path) return path;
     } catch {
-      // retry once, then give up on this object's trajectory
+      // retried above; after the last attempt the flyby is listed without a track
     }
   }
   return null;
 }
 
 export async function GET() {
-  if (cache && Date.now() - cache.generatedAt < CACHE_TTL_MS) {
-    return NextResponse.json(cache, { headers: HEADERS });
+  if (cache && Date.now() - cache.generatedAt < (isComplete(cache) ? CACHE_TTL_MS : INCOMPLETE_TTL_MS)) {
+    return NextResponse.json(cache, { headers: headersFor(cache) });
   }
 
   try {
@@ -92,7 +104,7 @@ export async function GET() {
     flybys.sort((a, b) => a.caTimeMs - b.caTimeMs);
 
     cache = { generatedAt: now, flybys };
-    return NextResponse.json(cache, { headers: HEADERS });
+    return NextResponse.json(cache, { headers: headersFor(cache) });
   } catch (err) {
     if (cache) {
       return NextResponse.json(cache, { headers: { ...HEADERS, "X-Data-Stale": "true" } });

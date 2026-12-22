@@ -12,7 +12,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/api/:path*",
+        // /api/flybys sets its own (shorter when trajectories are missing)
+        source: "/api/satellites",
         headers: [
           { key: "Cache-Control", value: "public, s-maxage=3600, stale-while-revalidate=7200" },
         ],
